@@ -185,7 +185,8 @@ class LuckyCardPrintState {
       );
 }
 
-/// The server calls behind the Print button.
+/// The server calls for printed tickets: whether Print is on, the ticket BET buys (PRINT until
+/// 2026-12-06), the Tickets list, and marking a ticket printed or failed.
 abstract class LuckyCardPrintApi {
   Future<LuckyCardPrintState> state();
   Future<LuckyCardTicketSold> printTicket({

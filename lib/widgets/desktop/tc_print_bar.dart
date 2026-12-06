@@ -32,13 +32,13 @@ class TcPrintBar extends StatelessWidget {
                     clipBehavior: Clip.none,
                     fit: StackFit.expand,
                     children: [
-                      _PrintButton(
-                    key: const ValueKey('print-tickets'),
-                    label: 'TICKETS',
-                    fontSize: font,
-                    colors: const [Color(0xFFB65CFF), Color(0xFF7B2FD6), Color(0xFF4F1596)],
-                    onTap: onTickets,
-                  ),
+                      _TicketsButton(
+                        key: const ValueKey('print-tickets'),
+                        label: 'TICKETS',
+                        fontSize: font,
+                        colors: const [Color(0xFFB65CFF), Color(0xFF7B2FD6), Color(0xFF4F1596)],
+                        onTap: onTickets,
+                      ),
                       if (controller.tickets.isNotEmpty)
                         Positioned(
                           top: -font * 0.55,
@@ -60,8 +60,11 @@ class TcPrintBar extends StatelessWidget {
   }
 }
 
-class _PrintButton extends StatelessWidget {
-  const _PrintButton({
+/// The TICKETS button: a rounded gradient key with its label. Always usable (it opens the Tickets
+/// list), so it always reports itself enabled and shows the hand cursor. Named `_PrintButton` until
+/// 2026-12-07, from when it also drew PRINT (BET since 2026-12-06, no longer in this bar).
+class _TicketsButton extends StatelessWidget {
+  const _TicketsButton({
     super.key,
     required this.label,
     required this.fontSize,
@@ -72,17 +75,17 @@ class _PrintButton extends StatelessWidget {
   final String label;
   final double fontSize;
   final List<Color> colors;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      enabled: onTap != null,
+      enabled: true,
       label: label,
       excludeSemantics: true,
       child: MouseRegion(
-        cursor: onTap == null ? SystemMouseCursors.basic : SystemMouseCursors.click,
+        cursor: SystemMouseCursors.click,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
