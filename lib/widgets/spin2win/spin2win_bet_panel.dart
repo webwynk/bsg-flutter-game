@@ -707,7 +707,7 @@ class _BigButton extends StatelessWidget {
     this.look, {
     required this.enabled,
     required this.onTap,
-    this.onSecondaryTap,
+    required this.onSecondaryTap,
     required this.metrics,
   });
 
