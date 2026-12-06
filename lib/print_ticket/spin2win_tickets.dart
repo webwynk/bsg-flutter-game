@@ -132,7 +132,8 @@ enum Spin2WinPrintRefusal {
   other;
 
   String get message => switch (this) {
-        offline => 'Could not reach the server. No ticket was made. Press Print again.',
+        // The button is BET since 2026-12-06 (was PRINT).
+        offline => 'Could not reach the server. No ticket was made. Press BET again.',
         closed => 'Betting has closed. No ticket was made.',
         printOff => 'Printing is off right now. No coins were taken.',
         notActive => 'Print is not on for this account in this round.',

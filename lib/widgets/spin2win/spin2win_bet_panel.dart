@@ -10,12 +10,16 @@
 //     when the board is empty and an earlier bet exists, and is dimmed when the player cannot
 //     afford it;
 //   * a dimmed button is drawn at 40%, the way Triple Chance draws it.
+//   * BET (Windows app, print player, large boards; since 2026-12-06) joins the small-button row
+//     after CLEAR when [Spin2WinBetPanel.betLook] is given: the print press that was PRINT in the
+//     top bar, in PRINT's green / grey / gold, never dimmed.
 //
 // Belongs to Spin2Win only.
 
 import 'package:flutter/widgets.dart';
 
 import '../../models/spin2win_board.dart';
+import '../../print_ticket/spin2win_print_controller.dart';
 import '../../utils/desktop_window.dart';
 import 'spin2win_palette.dart';
 
@@ -265,7 +269,17 @@ class Spin2WinBetPanel extends StatelessWidget {
     this.onRemove,
     this.onClear,
     this.metrics = Spin2WinPanelMetrics.phone,
+    this.betLook,
+    this.onBet,
   });
+
+  /// BET's look (the Windows app's print press, for a print player on a large board; since
+  /// 2026-12-06, before that PRINT in the top bar); null hides BET. With it the small-button row is
+  /// DOUBLE | CLEAR | BET, equal widths.
+  final Spin2WinPrintLook? betLook;
+
+  /// BET's tap: the print controller's press. Used only while [betLook] is ready.
+  final VoidCallback? onBet;
 
   /// The inner sizes: the phone's, or the tablet's or desktop's taller panel.
   final Spin2WinPanelMetrics metrics;
@@ -424,6 +438,10 @@ class Spin2WinBetPanel extends StatelessWidget {
                               SizedBox(width: m.bigGap),
                               Expanded(
                                   child: _SmallButton.clear(enabled: !isLocked && hasBets, onTap: onClear, metrics: m)),
+                              if (betLook case final look?) ...[
+                                SizedBox(width: m.bigGap),
+                                Expanded(child: _SmallButton.bet(look: look, onTap: onBet, metrics: m)),
+                              ],
                             ],
                           ),
                         ),
@@ -795,16 +813,53 @@ class _BigButton extends StatelessWidget {
       );
 }
 
-/// DOUBLE (or REBET), REMOVE and CLEAR: 15 dp words on a short glowing button.
+/// DOUBLE (or REBET), REMOVE, CLEAR and BET: 15 dp words on a short glowing button.
 class _SmallButton extends StatelessWidget {
-  const _SmallButton(this.look, {required this.enabled, required this.onTap, required this.metrics});
+  const _SmallButton(this.look,
+      {required this.enabled, required this.onTap, required this.metrics, required this.dimWhenDisabled});
+
+  /// BET (Windows app, print players): PRINT's colours for each look -- green when ready, grey
+  /// when not, gold while printing -- and never dimmed, since grey already says "not now" and gold
+  /// must stay bright while a ticket prints. Usable only while ready.
+  _SmallButton.bet({required Spin2WinPrintLook look, required VoidCallback? onTap, required Spin2WinPanelMetrics metrics})
+      : this(_betLook(look),
+            enabled: look == Spin2WinPrintLook.ready, onTap: onTap, metrics: metrics, dimWhenDisabled: false);
+
+  static _ButtonLook _betLook(Spin2WinPrintLook look) => switch (look) {
+        Spin2WinPrintLook.ready => const _ButtonLook(
+            label: 'BET',
+            semantics: 'Bet: buy and print a ticket for the chips on the board',
+            border: Color(0xFFC4FFC4),
+            fill: [Color(0xFF55FF55), Color(0xFF00AA00), Color(0xFF005500)],
+            under: Color(0xFF003A00),
+            stroke: Color(0xE6003A00),
+            glow: Color(0x8000CC00),
+          ),
+        Spin2WinPrintLook.printing => const _ButtonLook(
+            label: 'BET',
+            semantics: 'Bet: printing the ticket',
+            border: Color(0xFFFFF3A8),
+            fill: [Color(0xFFFFE066), Color(0xFFD4AF37), Color(0xFF8B6914)],
+            under: Color(0xFF5A3F00),
+            stroke: Color(0xE65A3F00),
+            glow: Color(0x80FFC400),
+          ),
+        Spin2WinPrintLook.idle => const _ButtonLook(
+            label: 'BET',
+            semantics: 'Bet: buy and print a ticket for the chips on the board',
+            border: Color(0xFFC8C8C8),
+            fill: [Color(0xFF8A8A8A), Color(0xFF5C5C5C), Color(0xFF3A3A3A)],
+            under: Color(0xFF222222),
+            stroke: Color(0xE6222222),
+          ),
+      };
 
   const _SmallButton.double(
       {required bool enabled, required VoidCallback? onTap, required Spin2WinPanelMetrics metrics})
-      : this(_doubleLook, enabled: enabled, onTap: onTap, metrics: metrics);
+      : this(_doubleLook, enabled: enabled, onTap: onTap, metrics: metrics, dimWhenDisabled: true);
 
   const _SmallButton.rebet({required bool enabled, required VoidCallback? onTap, required Spin2WinPanelMetrics metrics})
-      : this(_rebetLook, enabled: enabled, onTap: onTap, metrics: metrics);
+      : this(_rebetLook, enabled: enabled, onTap: onTap, metrics: metrics, dimWhenDisabled: true);
 
   const _SmallButton.remove(
       {required bool enabled, required VoidCallback? onTap, required Spin2WinPanelMetrics metrics})
@@ -821,6 +876,7 @@ class _SmallButton extends StatelessWidget {
           enabled: enabled,
           onTap: onTap,
           metrics: metrics,
+          dimWhenDisabled: true,
         );
 
   const _SmallButton.clear({required bool enabled, required VoidCallback? onTap, required Spin2WinPanelMetrics metrics})
@@ -837,6 +893,7 @@ class _SmallButton extends StatelessWidget {
           enabled: enabled,
           onTap: onTap,
           metrics: metrics,
+          dimWhenDisabled: true,
         );
 
   static const _doubleLook = _ButtonLook(
@@ -865,11 +922,15 @@ class _SmallButton extends StatelessWidget {
   final VoidCallback? onTap;
   final Spin2WinPanelMetrics metrics;
 
+  /// False for BET: it keeps its own grey instead of fading when it cannot be used.
+  final bool dimWhenDisabled;
+
   @override
   Widget build(BuildContext context) => _Tap(
         label: look.semantics,
         enabled: enabled,
         onTap: onTap,
+        dimmedOpacity: dimWhenDisabled ? kSpin2WinDimmedOpacity : 1,
         child: Spin2WinGlossBox(
           key: ValueKey('spin2win-${look.label.toLowerCase()}'),
           radius: metrics.smallRadius,

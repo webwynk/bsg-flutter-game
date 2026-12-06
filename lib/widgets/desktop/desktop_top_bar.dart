@@ -22,7 +22,7 @@ import '../tablet/tablet_status_pill.dart';
 class DesktopTopBar extends StatelessWidget {
   const DesktopTopBar({super.key, this.printSlot});
 
-  /// The Print and Tickets buttons, between the balance and the countdown.
+  /// The Tickets button (Print became BET beside CLEAR on 2026-12-06), between the balance and the countdown.
   final Widget? printSlot;
 
   static const double height = 64;

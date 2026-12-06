@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../../models/spin2win_board.dart';
+import '../../print_ticket/spin2win_print_controller.dart';
 import 'spin2win_bet_panel.dart';
 import 'spin2win_layout.dart';
 import 'spin2win_history_strip.dart';
@@ -147,10 +148,17 @@ class Spin2WinFrame extends StatelessWidget {
     this.wheel,
     this.animate = true,
     this.printSlot,
+    this.betLook,
+    this.onBet,
   });
 
-  /// The Print and Tickets buttons, on the large boards; null unless this player prints.
+  /// The Tickets button, on the large boards; null unless this player prints.
   final Widget? printSlot;
+
+  /// BET's look and tap (the print press), shown after CLEAR on the large boards only, where PRINT
+  /// showed before 2026-12-06; null unless this player prints and the controller shows its buttons.
+  final Spin2WinPrintLook? betLook;
+  final VoidCallback? onBet;
 
   final Spin2WinFrameData data;
 
@@ -241,7 +249,7 @@ class Spin2WinFrame extends StatelessWidget {
                 Expanded(
                   child: SizedBox(
                     height: double.infinity,
-                    child: Spin2WinZoom(zoom: board.panelZoom, child: _panel(board.panel)),
+                    child: Spin2WinZoom(zoom: board.panelZoom, child: _panel(board.panel, large: true)),
                   ),
                 ),
               ],
@@ -273,7 +281,8 @@ class Spin2WinFrame extends StatelessWidget {
   Widget _wheel() => wheel ?? Spin2WinWheel(angle: data.wheelAngle, dome: data.dome);
 
   /// The betting panel, with the NO MORE BETS sign over it from the lock mark until the spin.
-  Widget _panel(Spin2WinPanelMetrics metrics) {
+  /// [large] is true on the tablet and desktop boards, the only ones that show BET (as PRINT was).
+  Widget _panel(Spin2WinPanelMetrics metrics, {bool large = false}) {
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -299,6 +308,8 @@ class Spin2WinFrame extends StatelessWidget {
             onDoubleOrRebet: actions.onDoubleOrRebet,
             onRemove: actions.onRemove,
             onClear: actions.onClear,
+            betLook: large ? betLook : null,
+            onBet: onBet,
           ),
         ),
         if (data.noMoreBets) Center(child: Spin2WinNoMoreBets(animate: animate)),

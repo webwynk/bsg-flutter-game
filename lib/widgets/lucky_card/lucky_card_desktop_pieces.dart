@@ -5,7 +5,8 @@
 //     column, as wide as the wheel. On a phone and a tablet this zone is the bet panel instead
 //     ([LuckyCardSideColumn]) and the wheel only takes the board's place while betting is closed.
 //   * [LuckyCardActionBar]: the bar at the bottom of the right column holding the five chips at its
-//     left and DOUBLE (or REBET), CLEAR and REMOVE in a row to their right. It is the same purple box
+//     left and DOUBLE (or REBET), CLEAR and REMOVE in a row to their right (on the Windows app REMOVE
+//     is hidden, and a print player also gets BET at the end of the row). It is the same purple box
 //     as the bet panel and the tablet's chip bar.
 //
 // The results row is [LuckyCardResultsBarBinding] (lucky_card_readouts_binding.dart); the board and
@@ -24,6 +25,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../models/lucky_card_board.dart';
+import '../../print_ticket/lucky_card_print_controller.dart';
 import '../../providers/lucky_card_provider.dart';
 import 'lucky_card_action_buttons.dart';
 import 'lucky_card_art.dart';
@@ -86,6 +88,7 @@ class LuckyCardActionBar extends StatelessWidget {
     this.onChipSelected,
     this.onButtonPressed,
     this.onButtonRefused,
+    this.printController,
   });
 
   final LuckyCardProvider provider;
@@ -94,6 +97,9 @@ class LuckyCardActionBar extends StatelessWidget {
   final void Function(LuckyCardChip chip)? onChipSelected;
   final void Function(LuckyCardControl control)? onButtonPressed;
   final LuckyCardControlRefused? onButtonRefused;
+
+  /// The Windows app's print controller, for BET; null for everyone else.
+  final LuckyCardPrintController? printController;
 
   @override
   Widget build(BuildContext context) {
@@ -118,6 +124,7 @@ class LuckyCardActionBar extends StatelessWidget {
             zone: bar,
             onPressed: onButtonPressed,
             onRefused: onButtonRefused,
+            printController: printController,
           ),
         ),
       ],

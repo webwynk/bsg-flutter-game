@@ -6,8 +6,9 @@
 //     tablet this zone is the bet panel instead, and the wheel only takes the board's place while betting
 //     is closed.
 //   * [Lucky16ActionBar]: the bar at the bottom of the right column holding the five chips at its left and
-//     DOUBLE (or REBET), CLEAR and REMOVE in a row to their right. It is the same purple box as the bet
-//     panel and the tablet's chip bar.
+//     DOUBLE (or REBET), CLEAR and REMOVE in a row to their right (on the Windows app REMOVE is hidden, and
+//     a print player also gets BET at the end of the row). It is the same purple box as the bet panel and
+//     the tablet's chip bar.
 //
 // The results row is [Lucky16ResultsBarBinding]; the board and the rank selectors are the ordinary ones,
 // left in place and dimmed by their own lock while betting is closed.
@@ -17,6 +18,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../models/lucky16_board.dart';
+import '../../print_ticket/lucky16_print_controller.dart';
 import '../../providers/lucky16_provider.dart';
 import 'lucky16_action_buttons.dart';
 import 'lucky16_art.dart';
@@ -79,6 +81,7 @@ class Lucky16ActionBar extends StatelessWidget {
     this.onChipSelected,
     this.onButtonPressed,
     this.onButtonRefused,
+    this.printController,
   });
 
   final Lucky16Provider provider;
@@ -87,6 +90,9 @@ class Lucky16ActionBar extends StatelessWidget {
   final void Function(Lucky16Chip chip)? onChipSelected;
   final void Function(Lucky16Control control)? onButtonPressed;
   final Lucky16ControlRefused? onButtonRefused;
+
+  /// The Windows app's print controller, for BET; null for everyone else.
+  final Lucky16PrintController? printController;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +112,7 @@ class Lucky16ActionBar extends StatelessWidget {
             zone: bar,
             onPressed: onButtonPressed,
             onRefused: onButtonRefused,
+            printController: printController,
           ),
         ),
       ],

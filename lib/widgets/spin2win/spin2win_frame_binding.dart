@@ -28,6 +28,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../models/spin2win_board.dart';
 import '../../models/spin2win_models.dart';
+import '../../print_ticket/spin2win_print_controller.dart';
 import '../../providers/spin2win_provider.dart';
 import '../../services/spin2win_round_clock.dart';
 import '../../utils/desktop_window.dart';
@@ -112,10 +113,16 @@ class Spin2WinFrameBinding extends StatelessWidget {
     this.onRecords,
     this.onSound,
     this.printSlot,
+    this.printController,
     this.onRefused,
     this.onTapped,
     this.animateIdle = true,
   });
+
+  /// The Windows app's print controller, for BET after CLEAR on the large boards; null for every
+  /// other player and screen. The frame also redraws when it reports (Print on or off, a print
+  /// starting or ending).
+  final Spin2WinPrintController? printController;
 
   final Spin2WinProvider provider;
 
@@ -127,7 +134,7 @@ class Spin2WinFrameBinding extends StatelessWidget {
   final VoidCallback? onRecords;
   final VoidCallback? onSound;
 
-  /// The Print and Tickets buttons; null unless this player prints.
+  /// The Tickets button; null unless this player prints.
   final Widget? printSlot;
 
   /// A tap the board could not fully do (not enough coins, a number at its maximum, ...).
@@ -147,7 +154,7 @@ class Spin2WinFrameBinding extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([provider, provider.sync]),
+      listenable: Listenable.merge([provider, provider.sync, if (printController case final c?) c]),
       builder: (context, _) => Stack(
         clipBehavior: Clip.none,
         children: [
@@ -185,11 +192,14 @@ class Spin2WinFrameBinding extends StatelessWidget {
   }
 
   Widget _frame() {
+    final bet = printController;
     return Spin2WinFrame(
       data: spin2WinFrameDataOf(provider, muted: muted),
       chipImage: chipImage,
       animate: animateIdle,
       printSlot: printSlot,
+      betLook: bet != null && bet.showButtons ? bet.look : null,
+      onBet: bet?.press,
       wheel: Spin2WinSpinningWheel(
         cue: spin2WinWheelCueOf(provider),
         onLanded: provider.wheelLanded,

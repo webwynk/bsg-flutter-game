@@ -159,7 +159,7 @@ class Lucky16TopBarBinding extends StatelessWidget {
     this.printSlot,
   });
 
-  /// The Print and Tickets buttons; null unless this player prints.
+  /// The Tickets button (Print became BET in the action bar on 2026-12-06); null unless this player prints.
   final Widget? printSlot;
 
   final Lucky16Provider provider;

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../models/bet_model.dart';
 import '../../providers/game_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../print_ticket/tc_print_controller.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../theme/app_decorations.dart';
@@ -54,9 +55,12 @@ class RightPanelParts {
   static Widget actions(VoidCallback onSpin, {bool twoByTwo = false}) =>
       _ActionColumn(onSpin: onSpin, twoByTwo: twoByTwo);
 
-  /// The desktop screen's four buttons: DOUBLE UP, REPEAT, CLEAR and REMOVE as
-  /// a 2 x 2 block (see `_DesktopButtonBlock`).
-  static Widget desktopButtons() => const _DesktopButtonBlock();
+  /// The desktop screen's buttons: DOUBLE UP, REPEAT, CLEAR and REMOVE as a
+  /// 2 x 2 block (see `_DesktopButtonBlock`). [printController] is the Windows
+  /// app's print controller (null everywhere else); with it, a print player also
+  /// gets BET beside CLEAR.
+  static Widget desktopButtons({TcPrintController? printController}) =>
+      _DesktopButtonBlock(printController: printController);
 }
 
 class _PanelHeader extends StatefulWidget {
@@ -564,9 +568,19 @@ class _ActionColumn extends StatelessWidget {
 ///  - CLEAR: usable when there are bets, `game.clearBets(auth)`.
 ///  - REMOVE (non-Windows desktop layout only): usable when there are bets,
 ///    `game.deselectChip()`.
-/// All are locked in the last 5 seconds and while spinning.
+///  - BET (Windows app, print players only, beside CLEAR): the print press,
+///    `TcPrintController.press` -- the same button that was PRINT in the top bar
+///    until 2026-12-06, renamed and moved here; what it does is unchanged. Shown
+///    while `showButtons` (Print on this round, or tickets still listed); green
+///    and usable while `look` is ready, grey otherwise, gold while printing. When
+///    it is not shown, CLEAR fills the row as before.
+/// DOUBLE UP, REPEAT and CLEAR are locked in the last 5 seconds and while
+/// spinning; BET follows the print controller's own rule (`look`).
 class _DesktopButtonBlock extends StatelessWidget {
-  const _DesktopButtonBlock();
+  const _DesktopButtonBlock({this.printController});
+
+  /// The Windows app's print controller; null on the web and in tests.
+  final TcPrintController? printController;
 
   static const _doubleUp = (
     'DOUBLE UP',
@@ -581,8 +595,24 @@ class _DesktopButtonBlock extends StatelessWidget {
     Color(0xFFCC88FF),
   );
 
+  /// BET's colours for each look: PRINT's old green / gold / grey, in the
+  /// shape of the buttons beside it. Gold takes DOUBLE UP's dark label.
+  static (String, List<Color>, Color, Color) _bet(TcPrintLook look) => switch (look) {
+        TcPrintLook.ready => const ('BET', [Color(0xFF00AA00), Color(0xFF005500)], Colors.white, Color(0xFF55FF55)),
+        TcPrintLook.printing => const ('BET', [Color(0xFFD4AF37), Color(0xFF8B6914)], Color(0xFF350000), AppColors.goldBright),
+        TcPrintLook.idle => const ('BET', [Color(0xFF5C5C5C), Color(0xFF3A3A3A)], Colors.white, Color(0xFF8A8A8A)),
+      };
+
   @override
   Widget build(BuildContext context) {
+    final bet = printController;
+    // The print controller tells when Print turns on or off and when a print
+    // starts or ends, none of which the game provider reports.
+    if (bet == null) return _block(context, null);
+    return ListenableBuilder(listenable: bet, builder: (context, _) => _block(context, bet));
+  }
+
+  Widget _block(BuildContext context, TcPrintController? bet) {
     final hideRemove = isWindowsApp;
     return Consumer2<GameProvider, AuthProvider>(
       builder: (_, game, auth, __) {
@@ -619,6 +649,16 @@ class _DesktopButtonBlock extends StatelessWidget {
                         isEnabled: hasBets && !isLocked,
                         onTap: () => game.deselectChip()),
                   ],
+                  if (bet != null && bet.showButtons) ...[
+                    const SizedBox(width: 14),
+                    // Not dimmed when unusable: grey already says so, and gold
+                    // must stay bright while printing. No click sound, as PRINT had none.
+                    _ActionBtn(_bet(bet.look),
+                        isEnabled: bet.look == TcPrintLook.ready,
+                        dimWhenDisabled: false,
+                        clickSound: false,
+                        onTap: bet.press),
+                  ],
                 ],
               ),
             ),
@@ -634,7 +674,8 @@ class _DesktopButtonBlock extends StatelessWidget {
 /// [data] is (label, [topColor, bottomColor], textColor, borderColor).
 /// Behaviour: a tap plays the click sound and calls [onTap], but only while
 /// [isEnabled] (otherwise the tap is ignored). A disabled button fades to 40%
-/// opacity unless [dimWhenDisabled] is false.
+/// opacity unless [dimWhenDisabled] is false. [clickSound] false skips the
+/// click (BET, which never had one as PRINT).
 ///
 /// 3D redesign, Phase 1: only how the button is painted. It has a glossy raised
 /// face (lighter top, darker bottom, a shine band), a solid edge under it plus a
@@ -646,7 +687,9 @@ class _ActionBtn extends StatelessWidget {
   final VoidCallback onTap;
   final bool isEnabled;
   final bool dimWhenDisabled;
-  const _ActionBtn(this.data, {required this.onTap, this.isEnabled = true, this.dimWhenDisabled = true});
+  final bool clickSound;
+  const _ActionBtn(this.data,
+      {required this.onTap, this.isEnabled = true, this.dimWhenDisabled = true, this.clickSound = true});
 
   @override
   Widget build(BuildContext context) {
@@ -668,7 +711,7 @@ class _ActionBtn extends StatelessWidget {
           child: GestureDetector(
             onTap: isEnabled
                 ? () {
-                    SoundService().playButtonClick();
+                    if (clickSound) SoundService().playButtonClick();
                     onTap();
                   }
                 : null,

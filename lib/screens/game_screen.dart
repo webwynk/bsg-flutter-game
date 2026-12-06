@@ -126,7 +126,7 @@ class _GameScreenState extends State<GameScreen> {
     showActionDialog(
       context,
       icon: Icons.print_rounded,
-      title: 'PRINT',
+      title: 'BET',
       message: message,
       barrierDismissible: true,
       autoDismissAfter: const Duration(seconds: 5),
@@ -968,6 +968,7 @@ class _GameScreenState extends State<GameScreen> {
                   onSpin: _handleSpin,
                   wheelKey: _wheelKey,
                   printSlot: _print == null ? null : TcPrintBar(controller: _print!, onTickets: _showTickets),
+                  printController: _print,
                 )
               else if (isTabletScreen(MediaQuery.of(context).size))
                 TabletGameLayout(onSpin: _handleSpin, wheelKey: _wheelKey)

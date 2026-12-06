@@ -1,6 +1,7 @@
-// The Print and Tickets buttons in the Lucky Card top bar, for the Windows app and a player who
-// plays with printed tickets. Print is green while there are chips to print and betting is open,
-// grey otherwise, gold while printing.
+// The Tickets button in the Lucky Card top bar, for the Windows app and a player who plays with
+// printed tickets. Until 2026-12-06 Print sat in this slot's right half; it is now BET, at the end
+// of the desktop action bar's row (lucky_card_bet_button.dart). The right half is kept empty so
+// Tickets keeps its size and place.
 //
 // Belongs to Lucky Card only.
 
@@ -17,7 +18,8 @@ class LuckyCardPrintBar extends StatelessWidget {
   final LuckyCardLayout layout;
   final VoidCallback onTickets;
 
-  /// Where the two buttons sit in the bar: just left of History. Nothing else moves.
+  /// Where the bar sits in the header: just left of History. Nothing else moves. Tickets takes the
+  /// left half (the right half was Print's).
   static Rect slot(LuckyCardLayout layout) {
     final bar = layout.designHeaderBar;
     return Rect.fromLTWH(
@@ -30,7 +32,6 @@ class LuckyCardPrintBar extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         if (!controller.showButtons) return const SizedBox.shrink();
-        final look = controller.look;
         return LayoutBuilder(
           builder: (context, box) {
             final font = box.maxHeight * 0.42;
@@ -58,19 +59,8 @@ class LuckyCardPrintBar extends StatelessWidget {
                   ),
                 ),
                 SizedBox(width: box.maxWidth * 0.03),
-                Expanded(
-                  child: _PrintButton(
-                    key: const ValueKey('print-press'),
-                    label: look == LuckyCardPrintLook.printing ? 'PRINTING' : 'PRINT',
-                    fontSize: font,
-                    colors: switch (look) {
-                      LuckyCardPrintLook.ready => const [Color(0xFF55FF55), Color(0xFF00AA00), Color(0xFF005500)],
-                      LuckyCardPrintLook.printing => const [Color(0xFFFFE066), Color(0xFFD4AF37), Color(0xFF8B6914)],
-                      LuckyCardPrintLook.idle => const [Color(0xFF8A8A8A), Color(0xFF5C5C5C), Color(0xFF3A3A3A)],
-                    },
-                    onTap: look == LuckyCardPrintLook.ready ? controller.press : null,
-                  ),
-                ),
+                // Where Print was: left empty (see the note at the top).
+                const Expanded(child: SizedBox.shrink()),
               ],
             );
           },

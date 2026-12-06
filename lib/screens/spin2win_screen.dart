@@ -229,7 +229,7 @@ class _Spin2WinScreenState extends State<Spin2WinScreen> with WidgetsBindingObse
     showActionDialog(
       context,
       icon: Icons.print_rounded,
-      title: 'PRINT',
+      title: 'BET',
       message: message,
       barrierDismissible: true,
       autoDismissAfter: const Duration(seconds: 5),
@@ -453,6 +453,8 @@ class _Spin2WinScreenState extends State<Spin2WinScreen> with WidgetsBindingObse
                   onRecords: _showRecords,
                   onSound: _toggleSound,
                   printSlot: _print == null ? null : Spin2WinPrintBar(controller: _print!, onTickets: _showTickets),
+                  // BET (the print press) after CLEAR, on the large boards only, where PRINT showed.
+                  printController: _print,
                   onRefused: _onRefused,
                   onTapped: _onTapped,
                 )

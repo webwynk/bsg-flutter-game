@@ -475,7 +475,7 @@ class _Lucky16ScreenState extends State<Lucky16Screen> with WidgetsBindingObserv
     showActionDialog(
       context,
       icon: Icons.print_rounded,
-      title: 'PRINT',
+      title: 'BET',
       message: message,
       barrierDismissible: true,
       autoDismissAfter: const Duration(seconds: 5),
@@ -605,6 +605,8 @@ class _Lucky16ScreenState extends State<Lucky16Screen> with WidgetsBindingObserv
               _sound.buttonClick();
               _lightClick();
             },
+            // BET (the print press) at the end of the row, where PRINT showed: the Windows app's desktop layout.
+            printController: layout.isDesktop ? _print : null,
           ),
           // A tablet's chips are in a bar under the board; a phone has no such zone.
           chipBar: (context, layout) => Lucky16ChipBar(

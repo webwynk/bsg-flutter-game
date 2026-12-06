@@ -18,16 +18,22 @@
 //   * REMOVE puts the chip in hand down; taps on the board then take chips back. It is not an undo.
 //     On the Windows desktop app (`isWindowsApp`), REMOVE is hidden and mouse right-click removes
 //     chips directly while keeping the held chip selected.
+//   * BET (desktop action bar, Windows app, print players only; since 2026-12-06): the print press
+//     that was PRINT in the top bar, at the end of the row (lucky16_bet_button.dart). The row's
+//     buttons share its width equally, so it is DOUBLE | CLEAR | BET while BET shows and
+//     DOUBLE | CLEAR otherwise.
 //
 // Belongs to Lucky 16 Card only.
 
 import 'package:flutter/widgets.dart';
 
 import '../../models/lucky16_board.dart';
+import '../../print_ticket/lucky16_print_controller.dart';
 import '../../providers/lucky16_provider.dart';
 import '../../utils/desktop_window.dart';
 import 'lucky16_action_buttons.dart';
 import 'lucky16_art.dart';
+import 'lucky16_bet_button.dart';
 import 'lucky16_bet_panel.dart';
 import 'lucky16_chip_rail.dart';
 import 'lucky16_layout.dart';
@@ -129,7 +135,8 @@ class Lucky16ChipRailBinding extends StatelessWidget {
   }
 }
 
-/// DOUBLE (or REBET), CLEAR and REMOVE, linked to the provider.
+/// DOUBLE (or REBET), CLEAR and REMOVE, linked to the provider; plus BET for a print player on the
+/// desktop bar.
 class Lucky16ActionButtonsBinding extends StatelessWidget {
   const Lucky16ActionButtonsBinding({
     super.key,
@@ -138,7 +145,13 @@ class Lucky16ActionButtonsBinding extends StatelessWidget {
     this.zone,
     this.onPressed,
     this.onRefused,
+    this.printController,
   });
+
+  /// The Windows app's print controller, passed only by the desktop bar ([Lucky16ActionBar]); null
+  /// everywhere else. With it, BET joins the end of the row while the controller shows its buttons
+  /// (Print on this round, or tickets still listed).
+  final Lucky16PrintController? printController;
 
   final Lucky16Provider provider;
   final Lucky16Layout layout;
@@ -155,9 +168,17 @@ class Lucky16ActionButtonsBinding extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final controller = printController;
+    if (controller == null) return _row(context, null);
+    // Redrawn only when BET appears or goes, not on every tick the controller reports.
+    return _WhenPrintShown(
+        controller: controller, builder: (context, shown) => _row(context, shown ? controller : null));
+  }
+
+  Widget _row(BuildContext context, Lucky16PrintController? bet) {
     final side = zone ?? layout.side;
     final hideRemove = isWindowsApp;
-    final buttonCount = hideRemove ? 2 : Lucky16Layout.actionButtonCount;
+    final buttonCount = (hideRemove ? 2 : Lucky16Layout.actionButtonCount) + (bet == null ? 0 : 1);
     return Lucky16Selector<Lucky16ButtonsSnapshot>(
       provider: provider,
       select: Lucky16ButtonsSnapshot.of,
@@ -192,11 +213,67 @@ class Lucky16ActionButtonsBinding extends StatelessWidget {
                 provider.deselectChip();
                 return const Lucky16BoardResult();
               }),
+            if (bet != null) _bet(side, bet, buttonCount),
           ],
         );
       },
     );
   }
+
+  /// BET in the row's last slot.
+  Widget _bet(Rect side, Lucky16PrintController bet, int count) {
+    final rect = layout.actionButton(count - 1, count: count);
+    return Positioned.fromRect(
+      rect: layout.within(side, rect),
+      child: Lucky16BetButton(key: const ValueKey('button-bet'), controller: bet, layout: layout, size: rect.size),
+    );
+  }
+}
+
+/// Builds with whether the print controller shows its buttons, and rebuilds only when that changes.
+class _WhenPrintShown extends StatefulWidget {
+  const _WhenPrintShown({required this.controller, required this.builder});
+
+  final Lucky16PrintController controller;
+  final Widget Function(BuildContext context, bool shown) builder;
+
+  @override
+  State<_WhenPrintShown> createState() => _WhenPrintShownState();
+}
+
+class _WhenPrintShownState extends State<_WhenPrintShown> {
+  late bool _shown;
+
+  @override
+  void initState() {
+    super.initState();
+    _shown = widget.controller.showButtons;
+    widget.controller.addListener(_check);
+  }
+
+  @override
+  void didUpdateWidget(_WhenPrintShown old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_check);
+      widget.controller.addListener(_check);
+      _shown = widget.controller.showButtons;
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_check);
+    super.dispose();
+  }
+
+  void _check() {
+    final now = widget.controller.showButtons;
+    if (now != _shown && mounted) setState(() => _shown = now);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _shown);
 }
 
 /// The tablet's chip bar, under the board: the same purple box as the bet panel with the five chips

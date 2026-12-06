@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../print_ticket/tc_print_controller.dart';
 import '../controls/right_panel.dart';
 import '../tablet/scaled_box.dart';
 import '../tablet/tablet_chip_row.dart';
@@ -29,10 +30,13 @@ class DesktopGameLayout extends StatelessWidget {
   /// (a spin in progress, the landed result) if the window is resized and
   /// another layout takes over.
   final Key? wheelKey;
-  const DesktopGameLayout({super.key, required this.onSpin, this.wheelKey, this.printSlot});
+  const DesktopGameLayout({super.key, required this.onSpin, this.wheelKey, this.printSlot, this.printController});
 
-  /// The Print and Tickets buttons; null unless this player prints.
+  /// The Tickets button for the top bar; null unless this player prints.
   final Widget? printSlot;
+
+  /// The Windows app's print controller, for BET beside CLEAR; null elsewhere.
+  final TcPrintController? printController;
 
   static const double designWidth = 1280;
   static const double designHeight = 720;
@@ -104,8 +108,14 @@ class DesktopGameLayout extends StatelessWidget {
                 const Positioned(left: 430, top: 508, width: 410, child: DesktopSinglesBoard()),
                 const Positioned(left: 450, top: 614, width: 370, height: 92, child: _ChipTray()),
 
-                // The four action buttons, bottom right.
-                Positioned(left: 890, top: 572, width: 380, height: 128, child: RightPanelParts.desktopButtons()),
+                // The action buttons, bottom right (with BET for a print player).
+                Positioned(
+                  left: 890,
+                  top: 572,
+                  width: 380,
+                  height: 128,
+                  child: RightPanelParts.desktopButtons(printController: printController),
+                ),
 
                 Positioned(left: 0, top: 0, right: 0, child: DesktopTopBar(printSlot: printSlot)),
               ],

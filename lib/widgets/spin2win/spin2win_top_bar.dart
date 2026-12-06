@@ -29,7 +29,7 @@ class Spin2WinTopBar extends StatelessWidget {
     this.printSlot,
   });
 
-  /// The Print and Tickets buttons; null unless this player prints.
+  /// The Tickets button (Print became BET after CLEAR on 2026-12-06); null unless this player prints.
   final Widget? printSlot;
 
   /// In from each side: the phone's 30 dp (the tablet's 21, the desktop's none).
